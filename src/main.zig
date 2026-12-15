@@ -1,0 +1,27 @@
+const std = @import("std");
+const builtin = @import("builtin");
+const t = @import("terminal.zig");
+
+pub fn main(init: std.process.Init) !void {
+    const allocator = init.gpa;
+    const io = init.io;
+
+    const buffer = try allocator.alloc(u8, 4096);
+    const read_buf = try allocator.alloc(u8, 4096);
+    const write_buf = try allocator.alloc(u8, 4096);
+    defer allocator.free(buffer);
+    defer allocator.free(read_buf);
+    defer allocator.free(write_buf);
+
+    var reader = std.Io.File.stdin().reader(io, read_buf);
+    var writer = std.Io.File.stdout().writer(io, write_buf);
+
+    var terminal = t.Terminal{
+        .allocator = allocator,
+        .reader = &reader.interface,
+        .writer = &writer.interface,
+    };
+
+    try terminal.print("Hello\n", .{});
+    _ = try terminal.read_line(buffer);
+}
