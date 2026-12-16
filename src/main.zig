@@ -3,6 +3,8 @@ const builtin = @import("builtin");
 const stdx = @import("stdx");
 const t = @import("terminal.zig");
 
+const server = @import("server.zig");
+
 pub fn main(init: std.process.Init) !void {
     const allocator = init.gpa;
     const io = init.io;
@@ -14,15 +16,14 @@ pub fn main(init: std.process.Init) !void {
     defer allocator.free(write_buf);
     defer allocator.free(read_buf);
 
-    var reader = std.Io.File.stdin().reader(io, read_buf);
-    var writer = std.Io.File.stdout().writer(io, write_buf);
+    // var reader = std.Io.File.stdin().reader(io, read_buf);
+    // var writer = std.Io.File.stdout().writer(io, write_buf);
 
-    var terminal = t.Terminal{
-        .allocator = allocator,
-        .reader = &reader.interface,
-        .writer = &writer.interface,
-    };
+    // var terminal = t.Terminal{
+    //     .allocator = allocator,
+    //     .reader = &reader.interface,
+    //     .writer = &writer.interface,
+    // };
 
-    try terminal.print("Hello\n", .{});
-    _ = try terminal.read_line(buffer);
+    try server.init_server("0.0.0.0", 8080, allocator, io);
 }
