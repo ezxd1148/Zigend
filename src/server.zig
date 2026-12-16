@@ -1,12 +1,15 @@
 const std = @import("std");
 const t = @import("terminal.zig");
 const http = std.http;
+const router = @import("router.zig");
 
-pub fn init_server(hostname: []const u8, port: u16, allocator: std.mem.Allocator, io: std.Io) !void {
+pub fn init_server(hostname: []const u8, port: u16, terminal: *t.Terminal, allocator: std.mem.Allocator, io: std.Io) !void {
     const address = try std.Io.net.IpAddress.parse(hostname, port);
 
     var server = try address.listen(io, .{ .reuse_address = true });
     defer server.deinit(io);
+
+    try terminal.print("Starting server on http://{s}:{d}", .{ hostname, port });
 
     while (true) {
         const stream = try server.accept(io);

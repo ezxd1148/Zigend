@@ -16,14 +16,14 @@ pub fn main(init: std.process.Init) !void {
     defer allocator.free(write_buf);
     defer allocator.free(read_buf);
 
-    // var reader = std.Io.File.stdin().reader(io, read_buf);
-    // var writer = std.Io.File.stdout().writer(io, write_buf);
+    var reader = std.Io.File.stdin().reader(io, read_buf);
+    var writer = std.Io.File.stdout().writer(io, write_buf);
 
-    // var terminal = t.Terminal{
-    //     .allocator = allocator,
-    //     .reader = &reader.interface,
-    //     .writer = &writer.interface,
-    // };
+    var terminal = t.Terminal{
+        .allocator = allocator,
+        .reader = &reader.interface,
+        .writer = &writer.interface,
+    };
 
-    try server.init_server("0.0.0.0", 8080, allocator, io);
+    try server.init_server("0.0.0.0", 8080, &terminal, allocator, io);
 }
