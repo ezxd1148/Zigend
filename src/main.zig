@@ -1,5 +1,6 @@
 const std = @import("std");
 const builtin = @import("builtin");
+const stdx = @import("stdx");
 const t = @import("terminal.zig");
 
 pub fn main(init: std.process.Init) !void {
@@ -10,8 +11,8 @@ pub fn main(init: std.process.Init) !void {
     const read_buf = try allocator.alloc(u8, 4096);
     const write_buf = try allocator.alloc(u8, 4096);
     defer allocator.free(buffer);
-    defer allocator.free(read_buf);
     defer allocator.free(write_buf);
+    defer allocator.free(read_buf);
 
     var reader = std.Io.File.stdin().reader(io, read_buf);
     var writer = std.Io.File.stdout().writer(io, write_buf);

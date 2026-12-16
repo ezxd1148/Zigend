@@ -130,6 +130,14 @@ pub fn build(b: *std.Build) void {
         .root_module = exe.root_module,
     });
 
+    const stdx_dep = b.dependency("stdx", .{
+        .target = target,
+        .optimize = optimize,
+    });
+    const stdx_mod = stdx_dep.module("stdx");
+
+    exe.root_module.addImport("stdx", stdx_mod);
+
     // A run step that will run the second test executable.
     const run_exe_tests = b.addRunArtifact(exe_tests);
 
