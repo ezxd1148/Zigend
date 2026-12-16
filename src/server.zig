@@ -9,7 +9,7 @@ pub fn init_server(hostname: []const u8, port: u16, terminal: *t.Terminal, alloc
     var server = try address.listen(io, .{ .reuse_address = true });
     defer server.deinit(io);
 
-    try terminal.print("Starting server on http://{s}:{d}", .{ hostname, port });
+    try terminal.print("Starting server on http://{s}:{d}\n", .{ hostname, port });
 
     while (true) {
         const stream = try server.accept(io);
@@ -32,6 +32,11 @@ fn handle_connection(stream: std.Io.net.Stream, allocator: std.mem.Allocator, io
 
     var server = std.http.Server.init(&reader.interface, &writer.interface);
 
+    // resolve route before looping
+
+    var routes = try router.init_router(allocator, io);
+    defer routes.deinit(allocator);
+
     while (true) {
         var request = server.receiveHead() catch |err| switch (err) {
             error.HttpConnectionClosing => break,
@@ -39,31 +44,54 @@ fn handle_connection(stream: std.Io.net.Stream, allocator: std.mem.Allocator, io
                 break;
             },
         };
-        // route
-        if (request.head.method == .GET and std.mem.eql(u8, request.head.target, "/")) {
-            // index file
-            const site = try fetch_site("index.html", allocator, io);
+
+        // this is for .GET
+        // check if request.target is even inside the routes array
+
+        if (request.head.method == .GET) {
+            const file = find_route(routes, request.head.target) orelse {
+                continue; // debug
+            };
+
+            std.debug.print("{s}\n", .{file.route});
+
+            const site = try fetch_site(file, allocator, io);
+            defer allocator.free(site);
+
             try request.respond(site, .{});
         }
 
-        if (request.head.method == .GET and std.mem.eql(u8, request.head.target, "/style.css")) {
-            // I think this is not good practice, directory moving
-            const site = try fetch_site("../static/style.css", allocator, io);
-            try request.respond(site, .{});
-        }
+        // // route
+        // if (request.head.method == .GET and std.mem.eql(u8, request.head.target, "/")) {
+        //     // index file
+        //     const site = try fetch_site("index.html", allocator, io);
+        //     try request.respond(site, .{});
+        // }
+        //
+        // if (request.head.method == .GET and std.mem.eql(u8, request.head.target, "/style.css")) {
+        //     // I think this is not good practice, directory moving
+        //     const site = try fetch_site("../static/style.css", allocator, io);
+        //     try request.respond(site, .{});
+        // }
     }
 }
 
-fn fetch_site(filename: []const u8, allocator: std.mem.Allocator, io: std.Io) ![]u8 {
-    const cwd = std.Io.Dir.cwd();
-    const path = try cwd.openDir(io, "src/templates", .{});
+fn find_route(routes: router.Routes, target: []const u8) ?router.Route {
+    for (routes.items) |item| {
+        std.debug.print("Comparing {s} with target: {s}\n", .{ item.route, target });
 
-    const site = try path.openFile(io, filename, .{ .mode = .read_only });
+        if (std.mem.eql(u8, item.route, target)) {
+            return item;
+        }
+    }
+    return null;
+}
 
-    var read_buf: [1024]u8 = undefined;
-    var buf: [1024]u8 = undefined;
+fn fetch_site(file: router.Route, allocator: std.mem.Allocator, io: std.Io) ![]u8 {
+    var read_buf: [4096]u8 = undefined;
+    var buf: [4096]u8 = undefined;
 
-    var reader = site.reader(io, &read_buf);
+    var reader = file.file.reader(io, &read_buf);
     const n = try reader.interface.readSliceShort(&buf);
 
     return allocator.dupe(u8, buf[0..n]);

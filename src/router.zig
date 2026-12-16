@@ -2,14 +2,14 @@ const std = @import("std");
 const builtin = @import("builtin");
 const t = @import("terminal.zig");
 
-const Route = struct {
+pub const Route = struct {
     file: std.Io.File,
     route: []const u8,
 
-    pub fn init(file: std.Io.File, route: []const u8) Route {
+    pub fn init(file: std.Io.File, route: []const u8, allocator: std.mem.Allocator) !Route {
         return .{
             .file = file,
-            .route = route,
+            .route = try std.fmt.allocPrint(allocator, "/{s}", .{route}),
         };
     }
 };
@@ -41,7 +41,7 @@ pub fn init_router(allocator: std.mem.Allocator, io: std.Io) !Routes {
 
         const stem = std.Io.Dir.path.stem(entry.name);
         const route_copy = try allocator.dupe(u8, stem);
-        try routes.append(allocator, Route.init(file, route_copy));
+        try routes.append(allocator, try Route.init(file, route_copy, allocator));
     }
 
     return routes;
@@ -61,4 +61,8 @@ pub fn main(init: std.process.Init) !void {
 
     var routes = try init_router(allocator, io);
     defer deinit(&routes, allocator, io);
+
+    for (routes.items) |value| {
+        std.debug.print("{s}\n", .{value.route});
+    }
 }
