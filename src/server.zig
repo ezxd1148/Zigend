@@ -78,6 +78,14 @@ fn handle_connection(stream: std.Io.net.Stream, allocator: std.mem.Allocator, io
 
 fn find_route(routes: router.Routes, target: []const u8) ?router.Route {
     for (routes.items) |item| {
+        if (std.mem.eql(u8, target, "/")) {
+            std.debug.print("target is root\n", .{});
+            if (std.mem.eql(u8, item.route, "/index")) {
+                std.debug.print("Index at /\n", .{});
+                return item;
+            }
+        }
+
         std.debug.print("Comparing {s} with target: {s}\n", .{ item.route, target });
 
         if (std.mem.eql(u8, item.route, target)) {

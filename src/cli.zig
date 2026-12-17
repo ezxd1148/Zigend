@@ -2,6 +2,7 @@ pub const Config = struct {
     debug: bool = false,
     port: u16 = 8080,
     host: []const u8 = "0.0.0.0",
+    template_dir: []const u8,
 };
 
 pub const help_message: []const u8 =

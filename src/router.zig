@@ -27,7 +27,7 @@ pub fn init_router(allocator: std.mem.Allocator, io: std.Io) !Routes {
         routes.deinit(allocator);
     }
 
-    const templates = try std.Io.Dir.cwd().openDir(io, "src/templates/", .{ .iterate = true });
+    var templates = try std.Io.Dir.cwd().openDir(io, "src/templates/", .{ .iterate = true });
     defer templates.close(io);
     var iterate = templates.iterate();
 

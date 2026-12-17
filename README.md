@@ -12,3 +12,7 @@ to be continued
 - [ ] Simple form POST support. Im not sure yet how to do this but we ball.
 - [X] Router, this Zigend framework should have its own file structure.
 - [ ] Backend-to-Frontend, ensure seamless data transfer from backend to frontend(maybe using a tokenizer and parser for anything inside "")
+- [ ] style.css cant be detected
+- [ ] favicon.ico also cant be reached
+- [ ] if no js then pure zig with {{}} which is simpler
+- [ ] handle config for abolute path of both templates and static
