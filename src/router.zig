@@ -3,13 +3,20 @@ const builtin = @import("builtin");
 const t = @import("terminal.zig");
 
 pub const Route = struct {
+    pub const route_type = enum {
+        static,
+        templates,
+    };
+
     file: std.Io.File,
     route: []const u8,
+    file_type: route_type,
 
-    pub fn init(file: std.Io.File, route: []const u8, allocator: std.mem.Allocator) !Route {
+    pub fn init(file: std.Io.File, route: []const u8, file_type: route_type, allocator: std.mem.Allocator) !Route {
         return .{
             .file = file,
             .route = try std.fmt.allocPrint(allocator, "/{s}", .{route}),
+            .file_type = file_type,
         };
     }
 };
@@ -29,9 +36,14 @@ pub fn init_router(allocator: std.mem.Allocator, io: std.Io) !Routes {
 
     var templates = try std.Io.Dir.cwd().openDir(io, "src/templates/", .{ .iterate = true });
     defer templates.close(io);
-    var iterate = templates.iterate();
 
-    while (try iterate.next(io)) |entry| {
+    var static = try std.Io.Dir.cwd().openDir(io, "src/static/", .{ .iterate = true });
+    defer static.close(io);
+
+    var templates_iterate = templates.iterate();
+    var static_iterate = static.iterate();
+
+    while (try templates_iterate.next(io)) |entry| {
         if (entry.kind != .file) {
             continue; // we want only file nothing else
         }
@@ -41,7 +53,20 @@ pub fn init_router(allocator: std.mem.Allocator, io: std.Io) !Routes {
 
         const stem = std.Io.Dir.path.stem(entry.name);
         const route_copy = try allocator.dupe(u8, stem);
-        try routes.append(allocator, try Route.init(file, route_copy, allocator));
+        defer allocator.free(route_copy);
+
+        try routes.append(allocator, try Route.init(file, route_copy, .templates, allocator));
+    }
+
+    while (try static_iterate.next(io)) |entry| {
+        if (entry.kind != .file) {
+            continue; // we want only file nothing else
+        }
+
+        const file = try static.openFile(io, entry.name, .{});
+        errdefer file.close(io);
+
+        try routes.append(allocator, try Route.init(file, entry.name, .static, allocator));
     }
 
     return routes;
