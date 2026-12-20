@@ -1,6 +1,4 @@
 const std = @import("std");
-const builtin = @import("builtin");
-const stdx = @import("stdx");
 const t = @import("terminal.zig");
 
 const server = @import("server.zig");
