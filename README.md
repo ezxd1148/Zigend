@@ -28,7 +28,7 @@ Example from root/:
   - static/
     - style.css
 
-Please do note that it will auto route anything inside `templates/`. Meaning, if you put another `about.html` inside `templates/` it will automatically make the endpoint available from the stem name `/about`.
+Please do note that it will auto route anything inside `templates/`. Meaning, if you put another `about.html` inside `templates/` it will automatically make the endpoint available from the stem name `/about`. For any file inside `static/` it will also autoserve it, but with the file extension inluded. E.g style.css will be served as /style.css
 
 1. run `chmod +x to_that_binary`
 
