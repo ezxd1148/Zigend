@@ -25,7 +25,6 @@ fn copy_templates(templates: std.Io.Dir, allocator: std.mem.Allocator, io: std.I
 
     // copy in root dir
     const cwd = try std.Io.Dir.cwd().openDir(io, ".", .{ .iterate = true });
-    std.debug.print("{}\n", .{cwd});
 
     var iterate = templates.iterate();
     _ = allocator;
