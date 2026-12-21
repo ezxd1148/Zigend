@@ -6,7 +6,7 @@ We have frontend, we have backend. Then we have Zigend(just another generic full
 
 ## Overview
 
-![Demo Video](docs/Demo/output.mp4)
+![Demo Video](docs/Demo/output.gif)
 
 This is a simple web development framework written in zig. It is not much, for now everything inside templates and static will be served and auto routed.
 
