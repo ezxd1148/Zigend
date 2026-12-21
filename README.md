@@ -19,16 +19,14 @@ This is a simple web development framework written in zig. It is not much, for n
 1. Download the binary inside release page
 2. Make yourself a nice file directory containing templates and static under src. Where the binary should be placed on root directory
 
-Example:
-
-/root/
+Example from root/:
 
 - Zigend(binary)
-  - src/
-    - templates/
-      - index.html
-    - static/
-      - style.css
+- src/
+  - templates/
+    - index.html
+  - static/
+    - style.css
 
 Please do note that it will auto route anything inside `templates/`. Meaning, if you put another `about.html` inside `templates/` it will automatically make the endpoint available from the stem name `/about`.
 
