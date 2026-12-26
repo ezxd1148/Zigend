@@ -1,6 +1,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const t = @import("terminal.zig");
+const tokenizers = @import("tokenizers.zig");
 
 pub const Route = struct {
     pub const route_type = enum {
@@ -21,23 +22,33 @@ pub const Route = struct {
     }
 };
 
-fn copy_templates(templates: std.Io.Dir, allocator: std.mem.Allocator, io: std.Io) !void {
+fn find_ezml(templates: std.Io.Dir, allocator: std.mem.Allocator, io: std.Io) ![]std.Io.File {
 
-    // copy in root dir
-    const cwd = try std.Io.Dir.cwd().openDir(io, ".", .{ .iterate = true });
-
-    var iterate = templates.iterate();
-    _ = allocator;
-
-    cwd.createDir(io, "prod/", .default_dir) catch |err| switch (err) {
-        error.PathAlreadyExists => std.debug.print("Already exist\n", .{}),
-        else => return err,
-    };
-    const prod = try cwd.openDir(io, "prod/", .{});
-
-    while (try iterate.next(io)) |file| {
-        try templates.copyFile(file.name, prod, ".", io, .{});
+    // copy a .ezml file, scan it then output a .html file that we will serve
+    var ezml_files: std.ArrayList(std.Io.File) = .empty; // dynamic
+    errdefer {
+        for (ezml_files.items) |file| {
+            file.close(io);
+        }
+        ezml_files.deinit(allocator);
     }
+
+    var iterator = templates.iterate();
+
+    while (try iterator.next(io)) |entry| {
+        if (entry.kind != .file) {
+            // skips anything that is not a file
+            continue;
+        }
+
+        if (std.mem.eql(u8, std.Io.Dir.path.extension(entry.name), ".ezml")) {
+            std.debug.print("Found!\n", .{});
+            const ezml = try templates.openFile(io, entry.name, .{ .mode = .read_write });
+            try ezml_files.append(allocator, ezml);
+        }
+    }
+
+    return ezml_files.toOwnedSlice(allocator);
 }
 
 pub const Routes = std.ArrayList(Route);
@@ -101,6 +112,32 @@ pub fn deinit(routes: *Routes, allocator: std.mem.Allocator, io: std.Io) void {
     routes.deinit(allocator);
 }
 
+pub fn scan_openfile(files: []const std.Io.File, allocator: std.mem.Allocator, io: std.Io) !void {
+    var read_buf: [4096]u8 = undefined;
+
+    for (files, 0..) |file, idx| {
+        var reader = file.reader(io, &read_buf);
+
+        const content = try reader.interface.allocRemaining(allocator, .limited(10 * 1024 * 1024)); // read file to 10mb max
+        defer allocator.free(content);
+
+        std.debug.print("Scanning file: {d}\n", .{idx});
+
+        var scanner = tokenizers.template_scanner{ .source = content };
+
+        while (scanner.next()) |token| {
+            switch (token) {
+                .raw_text => |text| {
+                    std.debug.print("TEXT: {s}\n", .{text});
+                },
+                .tag_content => |tag| {
+                    std.debug.print("TAG: {{{{ {s} }}}}\n", .{tag});
+                },
+            }
+        }
+    }
+}
+
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const allocator = init.gpa;
@@ -109,5 +146,9 @@ pub fn main(init: std.process.Init) !void {
         .iterate = true,
     });
     defer templates.close(io);
-    try copy_templates(templates, allocator, io);
+
+    const ezml_files = try find_ezml(templates, allocator, io);
+    defer allocator.free(ezml_files);
+
+    try scan_openfile(ezml_files, allocator, io);
 }
