@@ -35,7 +35,7 @@ fn handle_connection(stream: std.Io.net.Stream, allocator: std.mem.Allocator, io
     // resolve route before looping
 
     var routes = try router.init_router(allocator, io);
-    defer routes.deinit(allocator);
+    defer router.deinit(&routes, allocator, io);
 
     while (true) {
         var request = server.receiveHead() catch |err| switch (err) {

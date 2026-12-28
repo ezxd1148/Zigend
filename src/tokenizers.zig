@@ -17,7 +17,7 @@ pub const template_scanner = struct {
 
     pub fn next(self: *template_scanner) ?Token {
         if (self.pos >= self.source.len) {
-            // stop of postiion is more then the length of source(file)
+            // stop if postiion is more then the length of source(file)
             return null;
         }
 
