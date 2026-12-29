@@ -46,7 +46,7 @@ fn content_type_for(path: []const u8) []const u8 {
         return "image/png";
     }
     if (std.mem.eql(u8, ext, ".svg")) {
-        return "image/svg_xml";
+        return "image/svg+xml";
     }
     return "application/octet-stream";
 }
@@ -90,9 +90,9 @@ pub fn init_router(templates_dir: []const u8, static_dir: []const u8, allocator:
     return routes;
 }
 
-pub fn deinit(routes: *Routes, allocator: std.mem.Allocator, io: std.Io) void {
+pub fn deinit(routes: *Routes, allocator: std.mem.Allocator) void {
     for (routes.items) |r| {
-        r.file.close(io);
+        allocator.free(r.path);
         allocator.free(r.route);
     }
     routes.deinit(allocator);

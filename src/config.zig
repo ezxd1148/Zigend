@@ -42,7 +42,7 @@ pub fn init_config(t: *terminal.Terminal, args: []const [:0]const u8) !?Config {
             if (i >= args.len) {
                 return Error.MissingPortValue;
             }
-            config.port = try std.fmt.parseInt(u16, args[i], 10) catch {
+            config.port = std.fmt.parseInt(u16, args[i], 10) catch {
                 // if port is not valid to be used or it catches any error when trying to use that port
                 try t.print("Invalid port: {s}\n", .{args[i]});
                 return null;
