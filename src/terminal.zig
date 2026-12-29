@@ -15,6 +15,7 @@ pub const Terminal = struct {
         try self.writer.flush();
     }
 
+    // considering to remove this because I am not doing a terminal tool
     pub fn read_line(self: *Terminal, out_buffer: []u8) ![]u8 {
         const line = try self.reader.takeDelimiter('\n') orelse
             return Error.EndOfStream;

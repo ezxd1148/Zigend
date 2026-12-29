@@ -18,6 +18,16 @@ pub fn build(b: *std.Build) void {
         "Build only a specific target triple (e.g., x86_64-windows-gnu)",
     );
 
+    const tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/tokenizers.zig"),
+            .target = b.graph.host,
+            .optimize = optimize,
+        }),
+    });
+    const test_step = b.step("test", "Run unit tests");
+    test_step.dependOn(&b.addRunArtifact(tests).step);
+
     for (targets) |query| {
         const resolved_target = b.resolveTargetQuery(query);
         const triple = query.zigTriple(b.allocator) catch @panic("OOM");
