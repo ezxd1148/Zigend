@@ -11,8 +11,8 @@ pub fn main(init: std.process.Init) !void {
     const args = try init.minimal.args.toSlice(allocator);
     defer allocator.free(args);
 
-    var read_buf: [4069]u8 = undefined;
-    var write_buf: [4069]u8 = undefined;
+    var read_buf: [4096]u8 = undefined;
+    var write_buf: [4096]u8 = undefined;
 
     var reader = std.Io.File.stdin().reader(io, &read_buf);
     var writer = std.Io.File.stdout().writer(io, &write_buf);
@@ -25,5 +25,5 @@ pub fn main(init: std.process.Init) !void {
 
     // check if null then return else just continue
     const conf = try config.init_config(&terminal, args) orelse return;
-    try server.init_server(conf.host, conf.port, &terminal, allocator, io);
+    try server.init_server(conf, &terminal, allocator, io);
 }
