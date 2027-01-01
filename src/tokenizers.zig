@@ -12,6 +12,13 @@ const Token = union(enum) {
 
 pub const Error = error{
     UnclosedTag,
+    UnknownTag,
+    OutOfMemory,
+};
+
+pub const Value = struct {
+    name: []const u8,
+    value: []const u8,
 };
 
 pub const template_scanner = struct {
@@ -55,6 +62,33 @@ pub const template_scanner = struct {
         }
     }
 };
+
+fn lookup(values: []const Value, name: []const u8) ?[]const u8 {
+    for (values) |value| {
+        if (std.mem.eql(u8, value.name, name)) {
+            return value.value;
+        }
+    }
+    return null;
+}
+
+pub fn render(allocator: std.mem.Allocator, source: []const u8, values: []const Value) Error![]u8 {
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(allocator);
+
+    var scanner = template_scanner{ .source = source };
+    while (try scanner.next()) |token| {
+        switch (token) {
+            .raw_text => |text| try out.appendSlice(allocator, text),
+            .tag_content => |tag| {
+                const value = lookup(values, tag) orelse return Error.UnknownTag;
+                try out.appendSlice(allocator, value);
+            },
+        }
+    }
+
+    return out.toOwnedSlice(allocator);
+}
 
 // my first time using test kinda nervous
 

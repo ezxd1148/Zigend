@@ -3,8 +3,13 @@ const t = @import("terminal.zig");
 const http = std.http;
 const router = @import("router.zig");
 const config = @import("config.zig");
+const tokenizers = @import("tokenizers.zig");
 
 const max_file_size = 10 * 1024 * 1024; // 10 mb
+const template_values = [_]tokenizers.Value{
+    // command and what to switch at the value
+    .{ .name = "docs.text", .value = "Hello, World!" },
+};
 
 pub fn init_server(conf: config.Config, terminal: *t.Terminal, allocator: std.mem.Allocator, io: std.Io) !void {
     const address = try std.Io.net.IpAddress.parse(conf.host, conf.port);
@@ -13,7 +18,7 @@ pub fn init_server(conf: config.Config, terminal: *t.Terminal, allocator: std.me
     defer server.deinit(io);
 
     var routes = try router.init_router(conf.templates_dir, conf.static_dir, allocator, io);
-    defer router.deinit(&routes, allocator, io);
+    defer router.deinit(&routes, allocator);
 
     try terminal.print("Starting server on http://{s}:{d}\n", .{ conf.host, conf.port });
 
@@ -84,6 +89,29 @@ fn handle_connection(stream: std.Io.net.Stream, allocator: std.mem.Allocator, io
             },
         };
         defer allocator.free(body);
+
+        if (route.kind == .templates) {
+            const rendered = tokenizers.render(allocator, body, &template_values) catch |err| switch (err) {
+                error.UnknownTag => {
+                    try request.respond("Template error unkown tag", .{ .status = .internal_server_error });
+                    continue;
+                },
+                error.UnclosedTag => {
+                    try request.respond("Template error unclosed tag in line idk find it yourself", .{ .status = .internal_server_error });
+                    continue;
+                },
+                error.OutOfMemory => {
+                    return error.OutOfMemory;
+                },
+            };
+            defer allocator.free(rendered);
+
+            try request.respond(rendered, .{
+                .extra_headers = &.{.{ .name = "content-type", .value = route.content_type }},
+            });
+
+            continue;
+        }
 
         try request.respond(body, .{
             .extra_headers = &.{.{ .name = "content-type", .value = route.content_type }},

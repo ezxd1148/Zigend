@@ -30,6 +30,9 @@ pub const Route = struct {
 
 fn content_type_for(path: []const u8) []const u8 {
     const ext = std.fs.path.extension(path);
+    if (std.mem.eql(u8, ext, ".ezml")) {
+        return "text/html; charset=utf-8";
+    }
     if (std.mem.eql(u8, ext, ".html")) {
         return "text/html; charset=utf-8";
     }
@@ -63,7 +66,8 @@ fn add_dir_routes(routes: *Routes, allocator: std.mem.Allocator, io: std.Io, dir
             continue;
         }
 
-        if (kind == .templates and std.mem.eql(u8, std.Io.Dir.path.extension(entry.name), ".ezml")) {
+        const ext = std.Io.Dir.path.extension(entry.name);
+        if (kind == .templates and std.mem.eql(u8, ext, ".ezml")) {
             continue;
         }
 
@@ -82,7 +86,7 @@ fn add_dir_routes(routes: *Routes, allocator: std.mem.Allocator, io: std.Io, dir
 pub fn init_router(templates_dir: []const u8, static_dir: []const u8, allocator: std.mem.Allocator, io: std.Io) !Routes {
     var routes: Routes = .empty;
     errdefer {
-        deinit(&routes, allocator, io);
+        deinit(&routes, allocator);
     }
 
     try add_dir_routes(&routes, allocator, io, templates_dir, .templates);
